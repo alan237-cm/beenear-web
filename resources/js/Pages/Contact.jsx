@@ -212,25 +212,31 @@ export default function Contact() {
   const w = spanish ? copy.es : copy.en;
   const { data, setData, post, processing, reset, errors } = useForm({ name: '', email: '', phone: '', message: '' });
 
-  // Efecto para inyectar dinámicamente el script del widget de InterAcom
+  // Inyección controlada del widget Comi (InterAcom)
   useEffect(() => {
-    const script = document.createElement('script');
-    script.src = 'https://comi.interacom.mx/static/js/comi-widget.js';
-    script.setAttribute('data-tenant', 'beenear');
-    script.setAttribute('data-mode', 'all');
-    script.setAttribute('data-position', 'bottom-right');
-    script.async = true;
+    const SCRIPT_ID = 'interacom-comi-widget-script';
 
-    document.body.appendChild(script);
+    // Evita inyectarlo dos veces en modo estricto o re-renders rápidos
+    if (!document.getElementById(SCRIPT_ID)) {
+      const script = document.createElement('script');
+      script.id = SCRIPT_ID;
+      script.src = 'https://comi.interacom.mx/static/js/comi-widget.js';
+      script.setAttribute('data-tenant', 'molestar-a-bastida');
+      script.setAttribute('data-mode', 'all');
+      script.setAttribute('data-position', 'bottom-right');
+      script.async = true;
 
-    // Limpieza al desmontar el componente (evita duplicar el script si navegas entre páginas de Inertia)
+      document.body.appendChild(script);
+    }
+
     return () => {
-      if (script.parentNode) {
-        script.parentNode.removeChild(script);
-      }
-      // Opcional: limpiar elementos globales creados por el widget si deja contenedores huérfanos en el body
-      const widgetContainer = document.getElementById('comi-widget-root'); // o el selector que use el widget
-      if (widgetContainer) widgetContainer.remove();
+      const existingScript = document.getElementById(SCRIPT_ID);
+      if (existingScript) existingScript.remove();
+
+      // Limpia cualquier nodo inyectado por el script (burbuja, iframe o contenedor de Comi) al salir de /contacto
+      document
+        .querySelectorAll('[id*="comi"], [class*="comi-widget"], iframe[src*="comi.interacom.mx"]')
+        .forEach((el) => el.remove());
     };
   }, []);
 
