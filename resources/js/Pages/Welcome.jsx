@@ -107,9 +107,9 @@ const CONTENT = {
     footerSolutions: 'SOLUTIONS', footerCompany: 'COMPANY', footerReach: 'GET IN TOUCH',
     privacy: 'Privacy policy', rights: 'All rights reserved.',
     modalLabel: 'COMI / VOICE EXPERIENCE', modalTitle: 'Meet COMI.',
-    modalCopy: 'The live browser voice integration is being connected. The interface on this page is a visual preview—not an active AI call.',
+    modalCopy: 'Start a voice session directly with COMI below or request a tailored demonstration with our team.',
     modalButton: 'Request a COMI demonstration', modalCancel: 'Back to the site',
-    preview: 'PREVIEW MODE', noLive: 'Live voice connection pending',
+    preview: 'LIVE VOICE WIDGET', noLive: 'Voice session powered by COMI',
   },
   es: {
     nav: ['Soluciones', 'El modelo', 'Nosotros', 'Servicios', 'Blog'],
@@ -202,9 +202,9 @@ const CONTENT = {
     footerSolutions: 'SOLUCIONES', footerCompany: 'EMPRESA', footerReach: 'CONTACTO',
     privacy: 'Aviso de privacidad', rights: 'Todos los derechos reservados.',
     modalLabel: 'COMI / EXPERIENCIA DE VOZ', modalTitle: 'Conoce a COMI.',
-    modalCopy: 'Estamos conectando la integración de voz en el navegador. Esta interfaz es una demostración visual; todavía no realiza llamadas reales con IA.',
+    modalCopy: 'Inicia una prueba de voz con COMI aquí abajo o solicita una demostración personalizada con nuestro equipo.',
     modalButton: 'Solicitar demostración de COMI', modalCancel: 'Volver al sitio',
-    preview: 'MODO VISTA PREVIA', noLive: 'Conexión de voz pendiente',
+    preview: 'DEMO INTERACTIVA', noLive: 'Llamada de voz con COMI',
   },
 };
 
@@ -566,6 +566,8 @@ function SolutionCard({ variant, index, label, title, tag, copy, points, href, a
 
 function VoicePreviewModal({ c, onClose }) {
   const dialog = useRef(null);
+  const widgetHost = useRef(null);
+
   useEffect(() => {
     const previous = document.activeElement;
     const onKey = (event) => {
@@ -583,20 +585,47 @@ function VoicePreviewModal({ c, onClose }) {
     const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
     dialog.current?.querySelector('button')?.focus();
-    return () => { document.removeEventListener('keydown', onKey); document.body.style.overflow = previousOverflow; previous?.focus?.(); };
+    return () => {
+      document.removeEventListener('keydown', onKey);
+      document.body.style.overflow = previousOverflow;
+      previous?.focus?.();
+    };
   }, [onClose]);
+
+  useEffect(() => {
+    const container = widgetHost.current;
+    if (!container) return;
+
+    container.innerHTML = '';
+    const script = document.createElement('script');
+    script.src = 'https://interacom.mx/static/js/comi-widget.js';
+    script.async = true;
+    script.dataset.tenant = 'beenear';
+    script.dataset.mode = 'voice-call';
+    script.dataset.layout = 'inline';
+
+    container.appendChild(script);
+
+    return () => {
+      container.innerHTML = '';
+    };
+  }, []);
+
   return (
     <div className="bn-modal-scrim" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
       <div className="bn-modal" ref={dialog} role="dialog" aria-modal="true" aria-labelledby="bn-dialog-title">
-        <div className="bn-modal-top"><span><span className="bn-deck-dot" />{c.modalLabel}</span><button onClick={onClose} aria-label="Close"><X size={20} /></button></div>
+        <div className="bn-modal-top">
+          <span><span className="bn-deck-dot" />{c.modalLabel}</span>
+          <button type="button" onClick={onClose} aria-label="Close"><X size={20} /></button>
+        </div>
         <div className="bn-modal-emblem"><div className="bn-modal-ring" /><BeeSymbol /></div>
         <span className="bn-modal-eyebrow"><span className="bn-demo-dot" />{c.preview}</span>
         <h2 id="bn-dialog-title">{c.modalTitle}</h2>
         <p>{c.modalCopy}</p>
-        <div className="bn-modal-wave"><Waveform compact /></div>
+        <div className="bn-modal-widget" ref={widgetHost} />
         <span className="bn-modal-status">{c.noLive}</span>
         <Link href="/contacto" className="bn-modal-cta">{c.modalButton}<ArrowRight size={18} /></Link>
-        <button className="bn-modal-back" onClick={onClose}>{c.modalCancel}</button>
+        <button type="button" className="bn-modal-back" onClick={onClose}>{c.modalCancel}</button>
       </div>
     </div>
   );
@@ -820,7 +849,7 @@ const STYLES = `
 .bn-demo-dot { display:inline-block; width:7px; height:7px; border-radius:50%; background:#f5be1e; }
 .bn-modal h2 { margin-top:12px; font-family:Manrope,Arial,sans-serif; font-size:44px; letter-spacing:-.07em; font-weight:800; }
 .bn-modal>p { margin:13px auto 14px; color:#9da0a0; line-height:1.75; font-size:14px; max-width:390px; }
-.bn-modal-wave { display:flex; justify-content:center; height:49px; overflow:hidden; }
+.bn-modal-widget { margin:10px auto 12px; min-height:48px; display:flex; flex-direction:column; align-items:center; justify-content:center; }
 .bn-modal-status { display:block; font-size:10px; color:#a19c87; margin:2px 0 23px; }
 .bn-modal-cta { background:#f5be1e; color:#151515; display:flex; align-items:center; justify-content:space-between; padding:17px 19px; border-radius:9px; font-size:12px; font-weight:800; }
 .bn-modal-back { background:transparent; color:#9c9ea0; border:0; font-size:11px; margin-top:19px; }
